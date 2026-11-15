@@ -1103,7 +1103,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         const GVIZ_CSV_URL = `${SHEET_BASE}/gviz/tq?tqx=out:csv&headers=1&gid=${GID}`;
         const EXPORT_CSV_URL = `${SHEET_BASE}/export?format=csv&gid=${GID}`;
         const GVIZ_JSON_BASE = `${SHEET_BASE}/gviz/tq?headers=1&gid=${GID}&tqx=out:json;responseHandler:`;
-        const APP_BUILD = 40;                           // naik 1 setiap file baru diunggah ke GitHub
+        const APP_BUILD = 41;                           // naik 1 setiap file baru diunggah ke GitHub
         const APP_VERSION = 'v.' + String(APP_BUILD).padStart(2, '0');
         const FETCH_TIMEOUT_MS = 10000;                 // batas tunggu per jalur (internet lambat)
         const CACHE_KEY = 'esim_verkom_cache_v2';       // salinan data terakhir yang berhasil dimuat
@@ -1469,9 +1469,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             if (!r || !r.ok) { st.innerHTML = '<div class="err">' + stEsc((r && r.pesan) || 'Daftar editor tidak bisa dimuat.') + '</div>'; ls.innerHTML = ''; return; }
             st.innerHTML = r.publik
                 ? '<div class="err" style="background:rgba(245,158,11,.15);color:inherit;border-color:rgba(245,158,11,.5)"><b>Sheet master masih bisa dibuka publik</b> (siapa pun yang punya tautan). Setelah dashboard berjalan lancar di HP tim, tutup agar hanya email terdaftar yang bisa membuka.<div style="margin-top:8px"><button type="button" class="sbtn sm red" id="admKunciMaster"><i class="fa-solid fa-lock"></i> Tutup akses publik (jadikan privat)</button></div></div>'
-                : '<span class="badge g"><i class="fa-solid fa-lock"></i> Sheet master privat: hanya pemilik &amp; email terdaftar</span>' + (r.liar ? '<div class="err" style="margin-top:8px"><b>' + r.liar + ' email punya akses di luar dashboard.</b> <button type="button" class="sbtn sm red" id="admKunciMaster" data-liar="1"><i class="fa-solid fa-shield-halved"></i> Cabut yang tidak terdaftar</button></div>' : '<div style="margin-top:8px"><button type="button" class="sbtn sm" id="admKunciMaster"><i class="fa-solid fa-shield-halved"></i> Kunci ulang (editor tak bisa membagikan)</button></div>');
+                : (r.liar ? '<span class="badge y"><i class="fa-solid fa-triangle-exclamation"></i> Ada akses di luar daftar dashboard</span>' : '<span class="badge g"><i class="fa-solid fa-lock"></i> Sheet master privat: hanya pemilik &amp; email terdaftar di bawah ini yang bisa membuka</span>') + (r.liar ? '<div class="err" style="margin-top:8px"><b>' + r.liar + ' email punya akses di luar dashboard.</b> <button type="button" class="sbtn sm red" id="admKunciMaster" data-liar="1"><i class="fa-solid fa-shield-halved"></i> Cabut yang tidak terdaftar</button></div>' : '<div style="margin-top:8px"><button type="button" class="sbtn sm" id="admKunciMaster"><i class="fa-solid fa-shield-halved"></i> Kunci ulang (editor tak bisa membagikan)</button></div>');
             ls.innerHTML = (r.pemilik ? `<div class="admrow"><div style="flex:1 1 200px;min-width:0"><div class="nm" style="font-weight:700;font-size:13.5px;overflow-wrap:anywhere">${stEsc(r.pemilik)}</div><div class="mut" style="font-size:12px">Pemilik sheet (akses penuh)</div></div></div>` : '') +
-                (r.editor.length ? r.editor.map(x => `<div class="admrow"><div style="flex:1 1 200px;min-width:0"><div class="nm" style="font-weight:700;font-size:13.5px;overflow-wrap:anywhere">${stEsc(x.email)}</div><div class="mut" style="font-size:12px">${x.catatan ? stEsc(x.catatan) + ' · ' : ''}${x.terdaftar ? 'didaftarkan ' + stEsc(x.daftar) + (x.oleh ? ' oleh ' + stEsc(x.oleh) : '') : '<b style="color:#d97706">diberi akses langsung di Google Sheet (tidak lewat dashboard)</b>'}${x.belumAda ? ' · <b style="color:#d97706">belum aktif di Google</b>' : ''}</div></div><div class="btns"><button type="button" class="sbtn sm red" data-edcabut="${stEsc(x.email)}">Cabut akses</button></div></div>`).join('') : '<p class="mut text-sm">Belum ada email editor yang didaftarkan.</p>');
+                (r.editor.length ? r.editor.map(x => `<div class="admrow"><div style="flex:1 1 200px;min-width:0"><div class="nm" style="font-weight:700;font-size:13.5px;overflow-wrap:anywhere">${stEsc(x.email)}</div><div class="mut" style="font-size:12px">${x.catatan ? stEsc(x.catatan) + ' · ' : ''}${x.pembaca ? '<b>hanya-lihat</b> · ' : ''}${x.terdaftar ? 'didaftarkan ' + stEsc(admWaktu(x.daftar)) + (x.oleh ? ' oleh ' + stEsc(x.oleh) : '') : '<b style="color:#d97706">diberi akses langsung di Google Sheet (tidak lewat dashboard)</b>'}${x.belumAda ? ' · <b style="color:#d97706">belum aktif di Google</b>' : ''}</div></div><div class="btns"><button type="button" class="sbtn sm red" data-edcabut="${stEsc(x.email)}">Cabut akses</button></div></div>`).join('') : '<p class="mut text-sm">Belum ada email editor yang didaftarkan.</p>');
         }
         function admGambarSekolah() {
             const q = stEl('admCari').value.trim().toLowerCase();
@@ -1615,9 +1615,13 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             const ec = e.target.closest('[data-edcabut]');
             if (ec) {
                 if (!confirm('Cabut akses edit untuk ' + ec.dataset.edcabut + '? Email ini tidak bisa lagi membuka Google Sheet master.')) return;
-                ec.disabled = true;
-                try { const r = await admApi({ aksi: 'adminEditorHapus', email: ec.dataset.edcabut }); if (!r.ok) admErr(r.pesan || 'Gagal mencabut.'); } catch (err) { admErr(err.message); }
-                admMuat(); return;
+                ec.disabled = true; ec.textContent = 'Mencabut...';
+                let pesan = '', ok = false;
+                try { const r = await admApi({ aksi: 'adminEditorHapus', email: ec.dataset.edcabut }); ok = !!r.ok; if (!ok) pesan = r.pesan || 'Gagal mencabut.'; } catch (err) { pesan = err.message; }
+                if (ok) { const baris = ec.closest('.admrow'); if (baris) baris.remove(); }
+                await admMuat();   // muat ulang daftar dari Google (membersihkan pesan lama), lalu tampilkan hasil pencabutan
+                if (ok) stEl('admPesan').innerHTML = '<div class="note" style="margin-top:8px"><i class="fa-solid fa-circle-check"></i> Akses ' + stEsc(ec.dataset.edcabut) + ' sudah dicabut dari Google Sheet master dan folder bukti.</div>';
+                else admErr(pesan); return;
             }
             if (e.target.closest('#admKunciMaster')) {
                 admModalBuka('Tutup akses publik sheet master', 'Setelah ditutup, hanya pemilik dan email editor terdaftar yang bisa membuka Google Sheet master. Dashboard tetap jalan lewat API. Ketik kode admin untuk melanjutkan.', async kodeAdmin => {
