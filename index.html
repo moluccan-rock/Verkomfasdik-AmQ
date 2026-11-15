@@ -588,6 +588,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         #sidebarBackdrop.on { display: block; }
         main { transition: margin-left .3s cubic-bezier(.4,0,.2,1); }
         body.no-anim main, body.no-anim #sidebarPanel { transition: none !important; }
+        /* Kepala halaman: judul dan deretan tombol boleh turun baris bila ruang sempit (mis. panel filter terbuka), judul tidak pernah menyempit jadi satu huruf per baris */
+        .kop-row { flex-direction: row !important; flex-wrap: wrap !important; align-items: center !important; justify-content: space-between !important; }
+        .kop-row > .kop-left { width: auto !important; flex: 1 1 340px !important; min-width: min(340px, 100%) !important; }
+        .kop-row > .kop-actions { flex: 0 1 auto !important; max-width: 100%; }
+        .kop-title { overflow-wrap: anywhere; word-break: normal; }
         @media (min-width: 1024px) { body.sb-open main { margin-left: 20rem; } #sidebarBackdrop, #sidebarBackdrop.on { display: none !important; } }
         #sidebarPanel[inert] { visibility: hidden; transition: transform .3s cubic-bezier(.4,0,.2,1), visibility 0s linear .3s; }
         .sidebar-footer { flex-shrink: 0; padding-bottom: max(1.25rem, env(safe-area-inset-bottom)); }
@@ -802,8 +807,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 
     <main class="flex-1 flex flex-col p-4 sm:p-5 md:p-6 min-w-0">
         <div class="kop-sticky" id="kopSticky">
-            <div class="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-3 xl:gap-4">
-                <div class="flex items-center gap-3.5 min-w-0 w-full xl:w-auto">
+            <div class="kop-row flex flex-col xl:flex-row justify-between items-start xl:items-center gap-3 xl:gap-4">
+                <div class="kop-left flex items-center gap-3.5 min-w-0 w-full xl:w-auto">
                     <button type="button" id="btnSidebar" aria-controls="sidebarPanel" aria-expanded="false" aria-label="Tampilkan atau sembunyikan panel filter" title="Panel filter" onclick="toggleSidebar()" class="sb-toggle glass-card p-3 rounded-2xl text-slate-700 dark:text-white hover:bg-slate-200/50 dark:hover:bg-white/10 transition flex items-center justify-center flex-shrink-0">
                         <i class="fa-solid fa-bars text-base"></i>
                     </button>
@@ -1103,7 +1108,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         const GVIZ_CSV_URL = `${SHEET_BASE}/gviz/tq?tqx=out:csv&headers=1&gid=${GID}`;
         const EXPORT_CSV_URL = `${SHEET_BASE}/export?format=csv&gid=${GID}`;
         const GVIZ_JSON_BASE = `${SHEET_BASE}/gviz/tq?headers=1&gid=${GID}&tqx=out:json;responseHandler:`;
-        const APP_BUILD = 41;                           // naik 1 setiap file baru diunggah ke GitHub
+        const APP_BUILD = 42;                           // naik 1 setiap file baru diunggah ke GitHub
         const APP_VERSION = 'v.' + String(APP_BUILD).padStart(2, '0');
         const FETCH_TIMEOUT_MS = 10000;                 // batas tunggu per jalur (internet lambat)
         const CACHE_KEY = 'esim_verkom_cache_v2';       // salinan data terakhir yang berhasil dimuat
