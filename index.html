@@ -477,7 +477,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         /* semua daftar pilihan (dropdown) selalu terbaca di tema terang maupun gelap */
         select option, select optgroup { background: #ffffff; color: #1E2433; }
         .dark select option, .dark select optgroup { background: #1A2236; color: #EDF1FA; }
-        #impKartu select, #impKartu input[type=number], #impKartu input[type=file] { background: var(--fld); color: var(--ink); border: 1px solid var(--gline); border-radius: 12px; padding: 8px 10px; }
+        #impKartu select, #impKartu input[type=number], #impKartu input[type=text], #impKartu input[type=file] { background: var(--fld); color: var(--ink); border: 1px solid var(--gline); border-radius: 12px; padding: 8px 10px; }
         #impKartu select { color-scheme: light; } .dark #impKartu select { color-scheme: dark; }
         .dark .glass-input option { background: #1A2236; color: #EDF1FA; }
         .btn-pri { background: var(--pri) !important; color: var(--onpri) !important; box-shadow: 0 4px 14px var(--btnsh) !important; }
@@ -1144,7 +1144,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         const GVIZ_CSV_URL = `${SHEET_BASE}/gviz/tq?tqx=out:csv&headers=1&gid=${GID}`;
         const EXPORT_CSV_URL = `${SHEET_BASE}/export?format=csv&gid=${GID}`;
         const GVIZ_JSON_BASE = `${SHEET_BASE}/gviz/tq?headers=1&gid=${GID}&tqx=out:json;responseHandler:`;
-        const APP_BUILD = 44;                           // naik 1 setiap file baru diunggah ke GitHub
+        const APP_BUILD = 45;                           // naik 1 setiap file baru diunggah ke GitHub
         const APP_VERSION = 'v.' + String(APP_BUILD).padStart(2, '0');
         const FETCH_TIMEOUT_MS = 10000;                 // batas tunggu per jalur (internet lambat)
         const CACHE_KEY = 'esim_verkom_cache_v2';       // salinan data terakhir yang berhasil dimuat
@@ -1511,7 +1511,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             try {
                 IMP.berkas = [];
                 for (const f of fl) {
-                    const b = { nama: f.name, pilihan: { kecSekolah: '', pend: {} }, parsed: null, hasil: null, galatCek: '', pesanSimpan: '' };
+                    const b = { nama: f.name, pilihan: { kecSekolah: '', pend: {}, pj: '' }, parsed: null, hasil: null, galatCek: '', pesanSimpan: '' };
                     IMP.berkas.push(b);
                     if (f.size > 2 * 1024 * 1024) { b.galatCek = 'File terlalu besar (maksimal 2 MB).'; continue; }
                     let teks = ''; try { teks = await f.text(); } catch (e) { b.galatCek = 'File tidak bisa dibaca.'; continue; }
@@ -1532,6 +1532,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 let isi = chips + '<div class="mut" style="font-size:12px">' + (h.sekolah.ada ? 'Sekolah sudah ada di master' + (h.sekolah.kecamatan ? ' · ' + stEsc(h.sekolah.kecamatan) : '') : 'Sekolah baru di master') + (h.sekolah.pj ? ' · PJ absen: ' + stEsc(h.sekolah.pj) : ' · PJ absen: Belum Ada') + '</div>';
                 const opsi = (sel) => '<option value="">- pilih kecamatan -</option>' + h.opsiKecamatan.map(k => '<option value="' + stEsc(k) + '"' + (k === sel ? ' selected' : '') + '>' + stEsc(k) + '</option>').join('');
                 if (!h.sekolah.ada) isi += '<div class="imp-pilih"><b>Kecamatan lokasi sekolah:</b><select data-imp="kec" data-i="' + i + '">' + opsi(b.pilihan.kecSekolah) + '</select></div>';
+                if (h.sekolah.pjBisaIsi) isi += '<div class="imp-pilih"><b>Penanggung jawab absen sekolah <span class="mut" style="font-weight:500">(boleh dikosongkan)</span>:</b><input type="text" maxlength="80" data-imp="pj" data-i="' + i + '" placeholder="Nama, atau kosongkan = Belum Ada" value="' + stEsc(b.pilihan.pj || '') + '"></div>';
                 b.pendNama = b.pendNama || {}; h.pendampingBaru.forEach(pn => { b.pendNama[pn.kunci] = pn.nama; });
                 Object.keys(b.pendNama).filter(k => b.pilihan.pend[k] || h.pendampingBaru.some(p => p.kunci === k)).map(k => ({ kunci: k, nama: b.pendNama[k] })).forEach(pn => { isi += '<div class="imp-pilih"><b>Pendamping baru ' + stEsc(pn.nama) + ', lokasi dampingan:</b><select data-imp="pend" data-i="' + i + '" data-k="' + stEsc(pn.kunci) + '">' + opsi(b.pilihan.pend[pn.kunci]) + '</select></div>'; });
                 isi += h.kesalahan.map(t => '<div class="err">' + stEsc(t) + '</div>').join('') + h.peringatan.map(t => '<div class="mut" style="font-size:12px;color:#b45309">&bull; ' + stEsc(t) + '</div>').join('');
@@ -1541,6 +1542,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             stEl('impSimpan').disabled = !siap.length;
             stEl('impSimpan').innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Simpan ke Data Master' + (siap.length ? ' (' + siap.length + ' file)' : '');
         }
+        document.addEventListener('input', e => {
+            const t = e.target.closest && e.target.closest('input[data-imp="pj"]'); if (!t) return;
+            const b = IMP.berkas[Number(t.dataset.i)]; if (b) b.pilihan.pj = t.value;
+        });
         async function impSimpan() {
             if (IMP.sibuk) return;
             const siap = IMP.berkas.filter(b => b.hasil && b.hasil.siapSimpan && !b.disimpan);
