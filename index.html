@@ -555,6 +555,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         .stx .aksi { display:flex; gap:8px; align-items:center; flex-wrap:wrap; justify-content:flex-end; }
         .stx a.lnk { min-height:40px; padding:8px 14px; border-radius:10px; background:var(--pri); color:var(--onpri); font-size:12px; font-weight:700; text-decoration:none; display:inline-flex; align-items:center; gap:6px; }
         .stx .err { padding:12px 14px; border-radius:12px; background:#fee2e2; color:#991b1b; font-size:13px; margin:10px 0; } .dark .stx .err { background:rgba(239,68,68,.18); color:#fca5a5; }
+        .stx .pjb { min-height:36px; padding:6px 12px; border-radius:10px; border:1px solid var(--gline); background:var(--fld); color:var(--ink); font-size:12px; font-weight:700; cursor:pointer; }
+        .stx .pjb.pri { background:var(--pri); color:var(--onpri); border-color:transparent; }
+        .stx .pjf { grid-column:1/-1; display:flex; flex-wrap:wrap; gap:8px; align-items:center; } .stx .pjf input { flex:1 1 220px; min-width:0; min-height:40px; padding:8px 12px; border-radius:10px; border:1px solid var(--gline); background:var(--fld); color:var(--ink); font-size:14px; }
         @media (max-width:640px){ .stx .row { grid-template-columns:1fr; } .stx .aksi { justify-content:flex-start; } }
         .tab-content { animation: fadeIn 0.3s ease-in-out; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
@@ -1144,7 +1147,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         const GVIZ_CSV_URL = `${SHEET_BASE}/gviz/tq?tqx=out:csv&headers=1&gid=${GID}`;
         const EXPORT_CSV_URL = `${SHEET_BASE}/export?format=csv&gid=${GID}`;
         const GVIZ_JSON_BASE = `${SHEET_BASE}/gviz/tq?headers=1&gid=${GID}&tqx=out:json;responseHandler:`;
-        const APP_BUILD = 45;                           // naik 1 setiap file baru diunggah ke GitHub
+        const APP_BUILD = 46;                           // naik 1 setiap file baru diunggah ke GitHub
         const APP_VERSION = 'v.' + String(APP_BUILD).padStart(2, '0');
         const FETCH_TIMEOUT_MS = 10000;                 // batas tunggu per jalur (internet lambat)
         const CACHE_KEY = 'esim_verkom_cache_v2';       // salinan data terakhir yang berhasil dimuat
@@ -1819,6 +1822,25 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             const ss = e.target.closest('[data-salin-semua]'); if (ss) { await salinTeks(ADM.salinSemua || ''); ss.textContent = 'Tersalin'; return; }
             const cs = e.target.closest('[data-csv-semua]'); if (cs) { admCsv(ADM.csvNama || 'KODE.csv', ADM.csv || []); }
         });
+        async function pjSimpanKlik(kode) {
+            const inp = stEl('pjInput'), nama = inp ? inp.value.trim() : '';
+            if (nama.length < 3) { stPesan('Isi nama penanggung jawab (minimal 3 huruf).'); return; }
+            const tb = document.querySelector('[data-pjsimpan]'); if (tb) { tb.disabled = true; tb.textContent = 'Menyimpan...'; }
+            stPesan('');
+            try {
+                const r = await stApi({ aksi: 'pjSimpan', token: TIM.token, sekolah: kode, nama });
+                if (!r.ok) { if (r.error === 'sesi') { gerbangKeluar('Sesi berakhir. Masukkan kode tim lagi.'); return; } stPesan(r.pesan || 'Gagal menyimpan.'); if (tb) { tb.disabled = false; tb.textContent = 'Simpan'; } return; }
+                ST.edit = null; await stMuat();
+                stEl('stPesan').innerHTML = '<div class="note" style="padding:10px 14px;border-radius:12px;background:#d1fae5;color:#065f46;font-size:13px;margin:10px 0">' + stEsc(r.pesan || 'Tersimpan.') + ' Tekan Sinkron di atas agar filter di panel kiri ikut diperbarui.</div>';
+            } catch (e) { stPesan(e.message); if (tb) { tb.disabled = false; tb.textContent = 'Simpan'; } }
+        }
+        document.addEventListener('click', e => {
+            const t = e.target.closest && e.target.closest('[data-pjbtn],[data-pjsimpan],[data-pjbatal]'); if (!t) return;
+            if (t.dataset.pjbtn) { ST.edit = t.dataset.pjbtn; stGambar(); const i = stEl('pjInput'); if (i) i.focus(); }
+            else if (t.dataset.pjbatal) { ST.edit = null; stPesan(''); stGambar(); }
+            else if (t.dataset.pjsimpan) pjSimpanKlik(t.dataset.pjsimpan);
+        });
+        document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target && e.target.id === 'pjInput') { const b = document.querySelector('[data-pjsimpan]'); if (b) b.click(); } });
         function stStatus(x) { return x.bukti ? 'bukti' : (x.terisi > 0 ? 'isi' : 'belum'); }
         function stBaris() {
             if (!ST.data) return [];
@@ -1840,7 +1862,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 const info = [x.kecamatan, 'PJ: ' + (x.pj || 'Belum Ada'), 'kode ' + x.kode, x.jumlahSiswa + ' siswa', 'absen terisi ' + x.terisi + '/' + x.jumlahSiswa].join(' · ');
                 const ket = x.bukti ? ('Diunggah ' + stEsc(x.waktuBukti) + (x.pengisi ? ' oleh ' + stEsc(x.pengisi) : '')) : '';
                 const lnk = x.bukti && x.urlBukti ? `<a class="lnk" href="${stEsc(x.urlBukti)}" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-file-pdf"></i> Buka PDF</a>` : '';
-                return `<div class="row"><div><div class="nm">${stEsc(x.sekolah)}</div><div class="mt mut">${stEsc(info)}</div>${ket ? `<div class="mt mut">${ket}</div>` : ''}</div><div class="aksi">${bd}${lnk}</div></div>`;
+                const bisaPj = !!(TIM.admin || TIM.kelola), tombolPj = bisaPj && ST.edit !== x.kode && (!x.pj || TIM.admin) ? `<button type="button" class="pjb${x.pj ? '' : ' pri'}" data-pjbtn="${stEsc(x.kode)}"><i class="fa-solid fa-user-pen"></i> ${x.pj ? 'Ubah PJ' : 'Tambah PJ'}</button>` : '';
+                const formPj = bisaPj && ST.edit === x.kode ? `<div class="pjf"><input type="text" id="pjInput" maxlength="80" placeholder="Nama penanggung jawab absen" value="${stEsc(x.pj || '')}"><button type="button" class="pjb pri" data-pjsimpan="${stEsc(x.kode)}">Simpan</button><button type="button" class="pjb" data-pjbatal="1">Batal</button></div>` : '';
+                return `<div class="row"><div><div class="nm">${stEsc(x.sekolah)}</div><div class="mt mut">${stEsc(info)}</div>${ket ? `<div class="mt mut">${ket}</div>` : ''}</div><div class="aksi">${bd}${tombolPj}${lnk}</div>${formPj}</div>`;
             }).join('') : '<p class="mut text-sm">Tidak ada sekolah yang cocok dengan filter.</p>';
         }
         // Ringkasan per penanggung jawab: berapa sekolah yang menjadi tanggung jawabnya dan berapa yang belum unggah bukti
