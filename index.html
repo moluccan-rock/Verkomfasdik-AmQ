@@ -474,6 +474,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         .glass-input { background: var(--fld); border: 1px solid var(--gline); color: var(--ink); }
         .glass-input:focus { outline: 2px solid var(--sel); outline-offset: 0; border-color: var(--sel); }
         .glass-input option { background: #ffffff; color: #1E2433; }
+        /* semua daftar pilihan (dropdown) selalu terbaca di tema terang maupun gelap */
+        select option, select optgroup { background: #ffffff; color: #1E2433; }
+        .dark select option, .dark select optgroup { background: #1A2236; color: #EDF1FA; }
+        #impKartu select, #impKartu input[type=number], #impKartu input[type=file] { background: var(--fld); color: var(--ink); border: 1px solid var(--gline); border-radius: 12px; padding: 8px 10px; }
+        #impKartu select { color-scheme: light; } .dark #impKartu select { color-scheme: dark; }
         .dark .glass-input option { background: #1A2236; color: #EDF1FA; }
         .btn-pri { background: var(--pri) !important; color: var(--onpri) !important; box-shadow: 0 4px 14px var(--btnsh) !important; }
         .btn-pri:hover { filter: brightness(1.08); }
@@ -744,6 +749,14 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             <h2 class="text-[10px] font-bold tracking-widest text-indigo-700 dark:text-indigo-300 uppercase"><i class="fa-solid fa-filter mr-1.5"></i> Panel Filter Slicer</h2>
 
             <div class="p-3.5 rounded-2xl bg-indigo-500/10 dark:bg-indigo-500/20 border border-indigo-500/30">
+                <label class="block text-[11px] font-bold mb-1.5 text-indigo-700 dark:text-indigo-300"><i class="fa-solid fa-calendar mr-1.5"></i> Tahun Salur</label>
+                <select id="filterTahun" class="w-full rounded-xl glass-input p-2.5 text-xs font-semibold focus:ring-2 focus:ring-indigo-500 outline-none transition">
+                    <option value="ALL">Semua Tahun</option>
+                </select>
+                <p class="text-[9px] text-slate-500 dark:text-gray-400 mt-1.5 leading-tight">Otomatis tahun berjalan. Pilih tahun lain untuk melihat arsip.</p>
+            </div>
+
+            <div class="p-3.5 rounded-2xl bg-indigo-500/10 dark:bg-indigo-500/20 border border-indigo-500/30">
                 <label class="block text-[11px] font-bold mb-1.5 text-indigo-700 dark:text-indigo-300 flex items-center justify-between">
                     <span><i class="fa-solid fa-calendar-days mr-1.5"></i> Periode Penyaluran</span>
                     <span class="text-[9px] px-1.5 py-0.5 rounded bg-indigo-500 text-white font-normal">Auto / Manual</span>
@@ -936,7 +949,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 <h4 class="text-xs font-bold uppercase tracking-wide mb-1 mut"><i class="fa-solid fa-file-import mr-1"></i> Impor CSV ke Data Master</h4>
                 <p class="mut text-xs mb-3">Pilih Tahap dan Tahun, lalu pilih file CSV hasil unduhan <b>Form Verifikasi Komitmen Pendidikan</b> (boleh beberapa file sekaligus, satu file = satu sekolah). Data diperiksa dulu dan <b>belum ada yang tersimpan</b> sebelum Anda menekan Simpan. Data yang sudah ada di master tidak pernah ditimpa.</p>
                 <div class="imp-baris">
-                    <label class="imp-f"><span>Tahap</span><select id="impTahap"><option value="1">Tahap 1 (Jan-Mar)</option><option value="2">Tahap 2 (Apr-Jun)</option><option value="3">Tahap 3 (Jul-Sep)</option><option value="4">Tahap 4 (Okt-Des)</option></select></label>
+                    <label class="imp-f"><span>Tahap</span><select id="impTahap"><option value="1">Tahap 1 = Triwulan I (Jan-Mar)</option><option value="2">Tahap 2 = Triwulan II (Apr-Jun)</option><option value="3">Tahap 3 = Triwulan III (Jul-Sep)</option><option value="4">Tahap 4 = Triwulan IV (Okt-Des)</option></select></label>
                     <label class="imp-f"><span>Tahun</span><input id="impTahun" type="number" inputmode="numeric" min="2020" max="2100"></label>
                     <label class="imp-f imp-file"><span>File CSV</span><input id="impFile" type="file" accept=".csv,text/csv,text/plain" multiple></label>
                 </div>
@@ -1131,7 +1144,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         const GVIZ_CSV_URL = `${SHEET_BASE}/gviz/tq?tqx=out:csv&headers=1&gid=${GID}`;
         const EXPORT_CSV_URL = `${SHEET_BASE}/export?format=csv&gid=${GID}`;
         const GVIZ_JSON_BASE = `${SHEET_BASE}/gviz/tq?headers=1&gid=${GID}&tqx=out:json;responseHandler:`;
-        const APP_BUILD = 43;                           // naik 1 setiap file baru diunggah ke GitHub
+        const APP_BUILD = 44;                           // naik 1 setiap file baru diunggah ke GitHub
         const APP_VERSION = 'v.' + String(APP_BUILD).padStart(2, '0');
         const FETCH_TIMEOUT_MS = 10000;                 // batas tunggu per jalur (internet lambat)
         const CACHE_KEY = 'esim_verkom_cache_v2';       // salinan data terakhir yang berhasil dimuat
@@ -1160,6 +1173,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         const elFilterPendamping = document.getElementById('filterPendamping');
         const elFilterPj = document.getElementById('filterPj');
         const elFilterPeriode = document.getElementById('filterPeriode');
+        const elFilterTahun = document.getElementById('filterTahun');
+        let hasUserSelectedTahun = false;
         const elFilterBulan = document.getElementById('filterBulan');
         const elSearchInput = document.getElementById('searchInput');
 
@@ -1221,6 +1236,12 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             checkNewVersion();
             gerbangMulai();
 
+            elFilterTahun.addEventListener('change', () => {
+                hasUserSelectedTahun = true;
+                populatePeriodeFilter();
+                updateCascadingFilters();
+                updateDashboard();
+            });
             elFilterPeriode.addEventListener('change', () => {
                 hasUserSelectedPeriode = true;
                 updateCascadingFilters();
@@ -1510,8 +1531,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 const chips = '<div class="imp-chips"><span class="badge g">' + h.baru + ' baru</span>' + (h.sudahAda ? '<span class="badge y">' + h.sudahAda + ' sudah ada</span>' : '') + (h.gandaFile ? '<span class="badge y">' + h.gandaFile + ' ganda di file</span>' : '') + (h.galat ? '<span class="badge r">' + h.galat + ' bermasalah</span>' : '') + '<span class="badge" style="background:rgba(100,116,139,.18)">' + stEsc(h.periode) + ' · ' + h.tahun + '</span></div>';
                 let isi = chips + '<div class="mut" style="font-size:12px">' + (h.sekolah.ada ? 'Sekolah sudah ada di master' + (h.sekolah.kecamatan ? ' · ' + stEsc(h.sekolah.kecamatan) : '') : 'Sekolah baru di master') + (h.sekolah.pj ? ' · PJ absen: ' + stEsc(h.sekolah.pj) : ' · PJ absen: Belum Ada') + '</div>';
                 const opsi = (sel) => '<option value="">- pilih kecamatan -</option>' + h.opsiKecamatan.map(k => '<option value="' + stEsc(k) + '"' + (k === sel ? ' selected' : '') + '>' + stEsc(k) + '</option>').join('');
-                if (h.sekolah.perluKecamatan) isi += '<div class="imp-pilih"><b>Kecamatan lokasi sekolah:</b><select data-imp="kec" data-i="' + i + '">' + opsi(b.pilihan.kecSekolah) + '</select></div>';
-                h.pendampingBaru.forEach(pn => { isi += '<div class="imp-pilih"><b>Pendamping baru ' + stEsc(pn.nama) + ', lokasi dampingan:</b><select data-imp="pend" data-i="' + i + '" data-k="' + stEsc(pn.kunci) + '">' + opsi(b.pilihan.pend[pn.kunci]) + '</select></div>'; });
+                if (!h.sekolah.ada) isi += '<div class="imp-pilih"><b>Kecamatan lokasi sekolah:</b><select data-imp="kec" data-i="' + i + '">' + opsi(b.pilihan.kecSekolah) + '</select></div>';
+                b.pendNama = b.pendNama || {}; h.pendampingBaru.forEach(pn => { b.pendNama[pn.kunci] = pn.nama; });
+                Object.keys(b.pendNama).filter(k => b.pilihan.pend[k] || h.pendampingBaru.some(p => p.kunci === k)).map(k => ({ kunci: k, nama: b.pendNama[k] })).forEach(pn => { isi += '<div class="imp-pilih"><b>Pendamping baru ' + stEsc(pn.nama) + ', lokasi dampingan:</b><select data-imp="pend" data-i="' + i + '" data-k="' + stEsc(pn.kunci) + '">' + opsi(b.pilihan.pend[pn.kunci]) + '</select></div>'; });
                 isi += h.kesalahan.map(t => '<div class="err">' + stEsc(t) + '</div>').join('') + h.peringatan.map(t => '<div class="mut" style="font-size:12px;color:#b45309">&bull; ' + stEsc(t) + '</div>').join('');
                 isi += '<div class="imp-scroll"><table class="imp-tabel"><tr><th>No</th><th>Nama siswa</th><th>Kelas</th><th>Pendamping</th><th>Status</th></tr>' + h.contoh.map(c => '<tr><td>' + c.no + '</td><td>' + stEsc(c.nama) + '</td><td>' + stEsc(c.kelas) + '</td><td>' + stEsc(c.pendamping) + '</td><td>' + stEsc(impStatusTeks[c.status] || c.status) + (c.ket ? ' <span class="mut">(' + stEsc(c.ket) + ')</span>' : '') + '</td></tr>').join('') + '</table></div>' + (h.jumlah > h.contoh.length ? '<div class="mut" style="font-size:11.5px;margin-top:4px">Menampilkan contoh baris; total ' + h.jumlah + ' siswa di file.</div>' : '');
                 return '<div class="imp-b">' + judul + isi + (h.siapSimpan ? '<div class="mt-2"><span class="badge g"><i class="fa-solid fa-check"></i> Siap disimpan</span></div>' : '<div class="mt-2"><span class="badge y">Belum siap disimpan</span></div>') + '</div>';
@@ -2271,6 +2293,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     adaPjKolom: Object.keys(clean).some(x => /PENANG+UNG *JAWAB|JAWAB ABSEN/.test(x)),
                     pj: (() => { const k = keys.find(x => /PENANG+UNG *JAWAB|JAWAB ABSEN/.test(x)); const v = k ? normText(clean[k]) : ''; return v && v !== '-' ? v : ''; })(),
                     kecamatan,
+                    tahun: (/(20\d\d)/.exec(String(pick(clean, ['TAHUN SALUR', 'TAHUN']) || '')) || [])[1] || '',
                     periodePenyaluran: normPeriode(pick(clean, ['PERIODE PENYALURAN', 'TAHAP', 'PERIODE']))
                 };
             });
@@ -2282,6 +2305,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             }
 
             populateKecamatanFilter();
+            populateTahunFilter();
             populatePeriodeFilter();
             updateCascadingFilters();
             updateDashboard();
@@ -2301,9 +2325,21 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             fillSelect(elFilterKecamatan, 'Semua Kecamatan', Array.from(set).sort(), elFilterKecamatan.value);
         }
 
+        function populateTahunFilter() {
+            const prev = elFilterTahun.value;
+            const th = Array.from(new Set(rawData.map(r => r.tahun).filter(Boolean))).sort().reverse();
+            fillSelect(elFilterTahun, 'Semua Tahun', th, prev);
+            if (!hasUserSelectedTahun || !th.includes(prev)) {
+                const now = String(new Date().getFullYear());
+                if (th.includes(now)) elFilterTahun.value = now;
+                else if (th.length) elFilterTahun.value = th[0];   // tahun terbaru yang ada
+            }
+        }
+
         function populatePeriodeFilter() {
             const prev = elFilterPeriode.value;
-            const sorted = Array.from(new Set(rawData.map(r => r.periodePenyaluran).filter(Boolean))).sort(sortPeriode);
+            const vTahP = elFilterTahun.value;
+            const sorted = Array.from(new Set(rawData.filter(r => vTahP === 'ALL' || r.tahun === vTahP).map(r => r.periodePenyaluran).filter(Boolean))).sort(sortPeriode);
             fillSelect(elFilterPeriode, 'Semua Periode', sorted, prev);
 
             if (!hasUserSelectedPeriode) {
@@ -2316,24 +2352,25 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         function updateCascadingFilters() {
             const vKec = elFilterKecamatan.value;
             const vPer = elFilterPeriode.value;
+            const vTah = elFilterTahun.value;
 
             const sekolahSet = new Set();
             rawData.forEach(r => {
-                if ((vKec === 'ALL' || r.kecamatan === vKec) && (vPer === 'ALL' || r.periodePenyaluran === vPer) && r.sekolah) sekolahSet.add(r.sekolah);
+                if ((vKec === 'ALL' || r.kecamatan === vKec) && (vPer === 'ALL' || r.periodePenyaluran === vPer) && (vTah === 'ALL' || r.tahun === vTah) && r.sekolah) sekolahSet.add(r.sekolah);
             });
             fillSelect(elFilterSekolah, 'Semua Sekolah', Array.from(sekolahSet).sort(), elFilterSekolah.value);
 
             const vSek = elFilterSekolah.value;
             const pendampingSet = new Set();
             rawData.forEach(r => {
-                if ((vKec === 'ALL' || r.kecamatan === vKec) && (vSek === 'ALL' || r.sekolah === vSek) && (vPer === 'ALL' || r.periodePenyaluran === vPer) && r.pendamping) pendampingSet.add(r.pendamping);
+                if ((vKec === 'ALL' || r.kecamatan === vKec) && (vSek === 'ALL' || r.sekolah === vSek) && (vPer === 'ALL' || r.periodePenyaluran === vPer) && (vTah === 'ALL' || r.tahun === vTah) && r.pendamping) pendampingSet.add(r.pendamping);
             });
             fillSelect(elFilterPendamping, 'Semua Pendamping', Array.from(pendampingSet).sort(), elFilterPendamping.value);
 
             // Penanggung jawab absen sekolah (kolom R): nama yang ada bisa dipilih, baris kosong = "Belum Ada"
             const pjSet = new Set(); let pjKosong = false;
             rawData.forEach(r => {
-                if ((vKec === 'ALL' || r.kecamatan === vKec) && (vSek === 'ALL' || r.sekolah === vSek) && (vPer === 'ALL' || r.periodePenyaluran === vPer)) {
+                if ((vKec === 'ALL' || r.kecamatan === vKec) && (vSek === 'ALL' || r.sekolah === vSek) && (vPer === 'ALL' || r.periodePenyaluran === vPer) && (vTah === 'ALL' || r.tahun === vTah)) {
                     if (r.pj) pjSet.add(r.pj); else pjKosong = true;
                 }
             });
@@ -2356,13 +2393,14 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             const vPen = elFilterPendamping.value;
             const vPj = elFilterPj.value;
             const vPer = elFilterPeriode.value;
+            const vTah = elFilterTahun.value;
 
             filteredData = rawData.filter(r =>
                 (vKec === 'ALL' || r.kecamatan === vKec) &&
                 (vSek === 'ALL' || r.sekolah === vSek) &&
                 (vPen === 'ALL' || r.pendamping === vPen) &&
                 (vPj === 'ALL' || (vPj === '-' ? !r.pj : r.pj === vPj)) &&
-                (vPer === 'ALL' || r.periodePenyaluran === vPer));
+                (vPer === 'ALL' || r.periodePenyaluran === vPer) && (vTah === 'ALL' || r.tahun === vTah));
 
             updateScorecards();
             renderTable();
@@ -2443,6 +2481,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             else if (elFilterKecamatan.value !== 'ALL') bagian.push(elFilterKecamatan.value);
             else bagian.push('SEMUA SEKOLAH');
             if (elFilterPeriode.value !== 'ALL') bagian.push(elFilterPeriode.value);
+            if (elFilterTahun.value !== 'ALL') bagian.push(elFilterTahun.value);
             return ('DATA SISWA ' + bagian.join(' ')).replace(/[\\\/:*?"<>|]/g, '-').replace(/\s+/g, '_').toUpperCase() + '.csv';
         }
         window.unduhCsv = function () {
@@ -2552,7 +2591,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             if (!el) return;
             const sek = elFilterSekolah.value, per = elFilterPeriode.value;
             if (sek === 'ALL' || per === 'ALL') { el.textContent = 'Pilih 1 sekolah & 1 periode'; return; }
-            el.textContent = buildPdfName(sek, per, elFilterBulan.value, new Date().getFullYear()) + '.pdf';
+            el.textContent = buildPdfName(sek, per, elFilterBulan.value, elFilterTahun.value !== 'ALL' ? elFilterTahun.value : new Date().getFullYear()) + '.pdf';
         }
 
         window.handlePrint = async function () {
@@ -2567,6 +2606,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             }
 
             const vPer = elFilterPeriode.value;
+            const vTah = elFilterTahun.value;
             if (vPer === 'ALL') {
                 showModal('Perhatian', 'Silakan pilih 1 PERIODE PENYALURAN (mis. Triwulan IV) di panel filter. Periode dipakai untuk nama file PDF dan agar siswa tidak dobel.', 'warning');
                 return;
@@ -2580,7 +2620,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             }
 
             const selectedBulan = elFilterBulan.value.toUpperCase();
-            const currentYear = new Date().getFullYear();
+            const currentYear = vTah !== 'ALL' ? Number(vTah) : new Date().getFullYear();
             const npsnSek = (printData.find(r => r.npsn) || {}).npsn || '';
             const kopSekolah = vSek + (npsnSek ? ' || ' + npsnSek : '');
             document.getElementById('printHeaderSekolah').textContent = kopSekolah;
