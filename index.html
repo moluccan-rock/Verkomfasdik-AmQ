@@ -681,6 +681,13 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         .dar-ov img { width: 100%; height: auto; display: block; pointer-events: none; -webkit-user-drag: none; }
         .dar-ov .dar-h { position: absolute; right: -9px; bottom: -9px; width: 22px; height: 22px; border-radius: 50%; background: #f59e0b; border: 2px solid #fff; cursor: nwse-resize; touch-action: none; }
         .dar-ov .dar-tag { position: absolute; left: 0; top: -17px; font-size: 10px; background: #f59e0b; color: #1c1917; padding: 0 5px; border-radius: 4px; font-weight: 700; white-space: nowrap; }
+        body.kelola-saja .adm-hanya-admin { display: none !important; }
+        .imp-baris { display: grid; grid-template-columns: 1fr; gap: 8px; } @media (min-width: 720px) { .imp-baris { grid-template-columns: 180px 130px 1fr; } }
+        .imp-f { display: flex; flex-direction: column; gap: 3px; font-size: 11px; font-weight: 700; min-width: 0; } .imp-f input, .imp-f select { width: 100%; min-width: 0; font-size: 13px; font-weight: 500; }
+        .imp-b { border: 1px solid rgba(100,116,139,.3); border-radius: 14px; padding: 12px; margin-top: 10px; background: rgba(255,255,255,.25); } .dark .imp-b { background: rgba(255,255,255,.04); }
+        .imp-b .nm { font-weight: 800; font-size: 13.5px; overflow-wrap: anywhere; } .imp-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+        .imp-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; margin-top: 6px; } .imp-tabel td:nth-child(1), .imp-tabel td:nth-child(3), .imp-tabel td:nth-child(5), .imp-tabel th { white-space: nowrap; } .imp-tabel { min-width: 560px; width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 6px; } .imp-tabel th, .imp-tabel td { text-align: left; padding: 4px 6px; border-top: 1px dashed rgba(100,116,139,.3); overflow-wrap: anywhere; } .imp-tabel th { font-size: 10.5px; text-transform: uppercase; opacity: .7; }
+        .imp-pilih { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0; font-size: 12.5px; } .imp-pilih select { max-width: 100%; font-size: 13px; }
         .admform{display:grid;grid-template-columns:1fr;gap:8px}@media(min-width:720px){.admform{grid-template-columns:1.4fr 1fr auto}}.admform input{width:100%;min-width:0}
 </style>
 </head>
@@ -925,7 +932,23 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         </div>
 
         <div id="viewAdmin" class="tab-content hidden flex-col w-full stx">
-            <div class="glass-card rounded-3xl p-4 sm:p-5 shadow-xl">
+            <div class="glass-card rounded-3xl p-4 sm:p-5 shadow-xl mb-4" id="impKartu">
+                <h4 class="text-xs font-bold uppercase tracking-wide mb-1 mut"><i class="fa-solid fa-file-import mr-1"></i> Impor CSV ke Data Master</h4>
+                <p class="mut text-xs mb-3">Pilih Tahap dan Tahun, lalu pilih file CSV hasil unduhan <b>Form Verifikasi Komitmen Pendidikan</b> (boleh beberapa file sekaligus, satu file = satu sekolah). Data diperiksa dulu dan <b>belum ada yang tersimpan</b> sebelum Anda menekan Simpan. Data yang sudah ada di master tidak pernah ditimpa.</p>
+                <div class="imp-baris">
+                    <label class="imp-f"><span>Tahap</span><select id="impTahap"><option value="1">Tahap 1 (Jan-Mar)</option><option value="2">Tahap 2 (Apr-Jun)</option><option value="3">Tahap 3 (Jul-Sep)</option><option value="4">Tahap 4 (Okt-Des)</option></select></label>
+                    <label class="imp-f"><span>Tahun</span><input id="impTahun" type="number" inputmode="numeric" min="2020" max="2100"></label>
+                    <label class="imp-f imp-file"><span>File CSV</span><input id="impFile" type="file" accept=".csv,text/csv,text/plain" multiple></label>
+                </div>
+                <div class="flex flex-wrap gap-2 mt-3">
+                    <button type="button" class="sbtn" id="impPeriksa"><i class="fa-solid fa-magnifying-glass-chart"></i> Periksa file</button>
+                    <button type="button" class="sbtn" id="impSimpan" disabled><i class="fa-solid fa-floppy-disk"></i> Simpan ke Data Master</button>
+                </div>
+                <div id="impPesan"></div>
+                <div id="impHasil" class="mt-3"></div>
+                <div id="impInfo" class="mt-3"></div>
+            </div>
+            <div class="glass-card rounded-3xl p-4 sm:p-5 shadow-xl adm-hanya-admin">
                 <h3 class="text-sm font-bold text-indigo-700 dark:text-indigo-200 uppercase tracking-wide mb-1"><i class="fa-solid fa-user-shield mr-2"></i> Admin: Kode Tim, Kode Sekolah &amp; Perangkat</h3>
                 <p class="mut text-xs mb-3">Hanya terlihat oleh admin. Untuk melihat atau membuat kode, Anda perlu mengetik ulang kode admin. Membuat kode baru membuat kode lama tidak berlaku, dan pemakainya perlu masuk lagi.</p>
                 <div class="flex flex-wrap gap-2">
@@ -938,8 +961,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 <div id="admPesan"></div>
                 <div id="admRiwayat" class="hidden mt-3"></div>
             </div>
-            <div class="mt-4"><h4 class="text-xs font-bold uppercase tracking-wide mb-2 mut">Kode tim</h4><div id="admDaftar"></div></div>
-            <div class="glass-card rounded-3xl p-4 sm:p-5 shadow-xl mt-4" id="admEditorKartu">
+            <div class="mt-4 adm-hanya-admin"><h4 class="text-xs font-bold uppercase tracking-wide mb-2 mut">Kode tim</h4><div id="admDaftar"></div></div>
+            <div class="glass-card rounded-3xl p-4 sm:p-5 shadow-xl mt-4 adm-hanya-admin" id="admEditorKartu">
                 <h4 class="text-xs font-bold uppercase tracking-wide mb-1 mut"><i class="fa-solid fa-table-list mr-1"></i> Akses edit data master siswa</h4>
                 <p class="mut text-xs mb-3">Hanya email yang Anda daftarkan di sini yang bisa membuka dan mengedit Google Sheet master (tambah/ubah data siswa). Email harus akun Google. Pendaftar akan menerima email undangan dari Google.</p>
                 <div id="admMasterStatus" class="mb-3"></div>
@@ -950,7 +973,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 </form>
                 <div id="admEditorDaftar" class="mt-3"></div>
             </div>
-            <div class="glass-card rounded-3xl p-4 sm:p-5 shadow-xl mt-4">
+            <div class="glass-card rounded-3xl p-4 sm:p-5 shadow-xl mt-4 adm-hanya-admin">
                 <h4 class="text-xs font-bold uppercase tracking-wide mb-2 mut">Kode &amp; PIN sekolah</h4>
                 <input id="admCari" type="search" placeholder="Cari kode atau nama sekolah..." style="width:100%;margin-bottom:6px">
                 <div id="admKunciInfo" style="margin-bottom:6px"></div>
@@ -1108,7 +1131,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         const GVIZ_CSV_URL = `${SHEET_BASE}/gviz/tq?tqx=out:csv&headers=1&gid=${GID}`;
         const EXPORT_CSV_URL = `${SHEET_BASE}/export?format=csv&gid=${GID}`;
         const GVIZ_JSON_BASE = `${SHEET_BASE}/gviz/tq?headers=1&gid=${GID}&tqx=out:json;responseHandler:`;
-        const APP_BUILD = 42;                           // naik 1 setiap file baru diunggah ke GitHub
+        const APP_BUILD = 43;                           // naik 1 setiap file baru diunggah ke GitHub
         const APP_VERSION = 'v.' + String(APP_BUILD).padStart(2, '0');
         const FETCH_TIMEOUT_MS = 10000;                 // batas tunggu per jalur (internet lambat)
         const CACHE_KEY = 'esim_verkom_cache_v2';       // salinan data terakhir yang berhasil dimuat
@@ -1262,7 +1285,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             fitViews();
             if (tab === 'dashboard') { if (chartSebaran) chartSebaran.resize(); if (chartSekolah) chartSekolah.resize(); }
             if (tab === 'status') statusInit();
-            if (tab === 'admin') admMuat();
+            if (tab === 'admin') { admMuat(); impInfoMuat(); }
         };
 
         // =================== STATUS SEKOLAH (khusus tim, lewat API + kode tim) ===================
@@ -1340,10 +1363,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         }
         function gerbangTutup() { stEl('gateTim').classList.remove('on'); document.body.style.overflow = ''; fxBerhenti(); }
         function gerbangProfil(r) {
-            TIM.nama = r.nama || ''; TIM.kelompok = r.kelompok || 'Tim'; TIM.cakupan = r.cakupan || ''; TIM.admin = !!r.admin;
+            TIM.nama = r.nama || ''; TIM.kelompok = r.kelompok || 'Tim'; TIM.cakupan = r.cakupan || ''; TIM.admin = !!r.admin; TIM.kelola = !!r.kelola;
+            document.body.classList.toggle('kelola-saja', !TIM.admin && TIM.kelola);
             stEl('chipNama').textContent = TIM.nama || 'Tim'; stEl('chipKel').textContent = TIM.kelompok + (TIM.cakupan ? '' : ' · semua kecamatan');
             stEl('userChip').classList.add('on');
-            const ba = stEl('btnTabAdmin'); ba.style.display = TIM.admin ? '' : 'none';
+            const ba = stEl('btnTabAdmin'); ba.style.display = (TIM.admin || TIM.kelola) ? '' : 'none';
         }
         function gerbangKeluar(pesan) {
             stSimpan('tim_token', ''); try { localStorage.removeItem(CACHE_KEY); } catch (e) {}
@@ -1417,6 +1441,133 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 if (w) { w.opener = null; w.location.href = r.url; } else { window.location.href = r.url; }
             } catch (e) { if (w) w.close(); showModal(judul, e.message || 'Gagal membuka.', 'warning'); }
             finally { b.disabled = false; b.innerHTML = lama; }
+        }
+
+        // ===== Impor CSV ke Data Master (admin atau kode KETUA) =====
+        const IMP = { berkas: [], sibuk: false };
+        const IMP_BULAN = ['JANUARI', 'FEBRUARI', 'MARET', 'APRIL', 'MEI', 'JUNI', 'JULI', 'AGUSTUS', 'SEPTEMBER', 'OKTOBER', 'NOVEMBER', 'DESEMBER'];
+        const impBersih = v => String(v == null ? '' : v).replace(/^[\s']+/, '').replace(/\s+/g, ' ').trim();
+        function impPesan(html, jenis) { stEl('impPesan').innerHTML = html ? '<div class="' + (jenis === 'err' ? 'err' : 'note') + '" style="margin-top:8px">' + html + '</div>' : ''; }
+        function impParse(teks) {
+            teks = String(teks || '').replace(/^\uFEFF/, '');
+            const baca = sep => Papa.parse(teks, { delimiter: sep, skipEmptyLines: false }).data;
+            const cari = rows => rows.findIndex(r => r.some(c => impBersih(c).toUpperCase() === 'NIK SISWA'));
+            let rows = baca(';'), hi = cari(rows);
+            if (hi < 0) { rows = baca(','); hi = cari(rows); }
+            if (hi < 0) return { galat: 'Judul kolom "NIK SISWA" tidak ditemukan. Pastikan ini file CSV "Form Verifikasi Komitmen Pendidikan".' };
+            const H = rows[hi].map(c => impBersih(c).toUpperCase()), ix = n => H.indexOf(n);
+            if (ix('NAMA SISWA') < 0) return { galat: 'Judul kolom "NAMA SISWA" tidak ditemukan di file ini.' };
+            let npsn = '', sekolah = '';
+            rows.slice(0, hi).forEach(r => {
+                const label = impBersih(r[0]).toUpperCase().replace(/[:\s]+$/, ''), val = impBersih(r[1]).replace(/^[:\s]+/, '');
+                if (label === 'NPSN') npsn = val.replace(/\D/g, ''); else if (label === 'NAMA SEKOLAH') sekolah = val;
+            });
+            const bulan = H.filter(h => IMP_BULAN.includes(h)), baris = [];
+            const nilai = (r, n) => { const k = ix(n); return k >= 0 ? impBersih(r[k]) : ''; };
+            for (let i = hi + 1; i < rows.length; i++) {
+                const r = rows[i], c0 = impBersih(r[0]);
+                if (/^\d+$/.test(c0)) baris.push({ nikPengurus: nilai(r, 'NIK PENGURUS'), namaPengurus: nilai(r, 'NAMA PENGURUS'), nikSiswa: nilai(r, 'NIK SISWA'), nisn: nilai(r, 'NISN'), namaSiswa: nilai(r, 'NAMA SISWA'), bentuk: nilai(r, 'BENTUK PENDIDIKAN'), tingkat: nilai(r, 'TINGKAT PENDIDIKAN'), pendamping: nilai(r, 'NAMA PENDAMPING') });
+                else if (c0 && baris.length) break;
+            }
+            if (!baris.length) return { galat: 'Tidak ada baris siswa di file ini.' };
+            if (!npsn && !sekolah) return { galat: 'NPSN dan Nama Sekolah tidak terbaca dari bagian atas file.' };
+            return { npsn, sekolah, bulan, baris };
+        }
+        function impReq(b, aksi) { return { aksi, token: TIM.token, tahap: Number(stEl('impTahap').value), tahun: Number(stEl('impTahun').value), npsn: b.parsed.npsn, namaSekolah: b.parsed.sekolah, bulan: b.parsed.bulan, baris: b.parsed.baris, pilihan: b.pilihan }; }
+        async function impCekSatu(b) {
+            b.hasil = null; b.galatCek = '';
+            try {
+                const r = await stApi(impReq(b, 'masterImporCek'));
+                if (r && r.error === 'sesi') { gerbangKeluar('Sesi berakhir. Masukkan kode lagi.'); return; }
+                if (!r || !r.ok) b.galatCek = (r && r.pesan) || 'Gagal memeriksa file.'; else b.hasil = r;
+            } catch (e) { b.galatCek = e.message; }
+        }
+        async function impPeriksa() {
+            const fl = [...stEl('impFile').files];
+            if (!fl.length) { impPesan('Pilih dulu satu atau beberapa file CSV.', 'err'); return; }
+            const tahun = Number(stEl('impTahun').value); if (!(tahun >= 2020 && tahun <= 2100)) { impPesan('Isi Tahun dengan benar, misalnya 2026.', 'err'); return; }
+            if (IMP.sibuk) return; IMP.sibuk = true; impPesan(''); const bt = stEl('impPeriksa'); bt.disabled = true; bt.textContent = 'Memeriksa...';
+            try {
+                IMP.berkas = [];
+                for (const f of fl) {
+                    const b = { nama: f.name, pilihan: { kecSekolah: '', pend: {} }, parsed: null, hasil: null, galatCek: '', pesanSimpan: '' };
+                    IMP.berkas.push(b);
+                    if (f.size > 2 * 1024 * 1024) { b.galatCek = 'File terlalu besar (maksimal 2 MB).'; continue; }
+                    let teks = ''; try { teks = await f.text(); } catch (e) { b.galatCek = 'File tidak bisa dibaca.'; continue; }
+                    const p = impParse(teks); if (p.galat) { b.galatCek = p.galat; continue; }
+                    b.parsed = p; await impCekSatu(b);
+                }
+            } finally { IMP.sibuk = false; bt.disabled = false; bt.innerHTML = '<i class="fa-solid fa-magnifying-glass-chart"></i> Periksa file'; }
+            impGambar();
+        }
+        const impStatusTeks = { baru: 'Baru', sudahAda: 'Sudah ada', gandaFile: 'Ganda di file', galat: 'Bermasalah' };
+        function impGambar() {
+            const el = stEl('impHasil'), siap = IMP.berkas.filter(b => b.hasil && b.hasil.siapSimpan && !b.disimpan);
+            el.innerHTML = IMP.berkas.map((b, i) => {
+                const h = b.hasil, judul = '<div class="nm">' + stEsc(h ? h.sekolah.nama : (b.parsed ? b.parsed.sekolah : b.nama)) + '</div><div class="mut" style="font-size:11.5px">' + stEsc(b.nama) + '</div>';
+                if (b.disimpan) return '<div class="imp-b">' + judul + '<div class="note" style="margin-top:8px"><i class="fa-solid fa-circle-check"></i> ' + stEsc(b.disimpan) + '</div></div>';
+                if (!h) return '<div class="imp-b">' + judul + '<div class="err">' + stEsc(b.galatCek || 'Belum diperiksa.') + '</div></div>';
+                const chips = '<div class="imp-chips"><span class="badge g">' + h.baru + ' baru</span>' + (h.sudahAda ? '<span class="badge y">' + h.sudahAda + ' sudah ada</span>' : '') + (h.gandaFile ? '<span class="badge y">' + h.gandaFile + ' ganda di file</span>' : '') + (h.galat ? '<span class="badge r">' + h.galat + ' bermasalah</span>' : '') + '<span class="badge" style="background:rgba(100,116,139,.18)">' + stEsc(h.periode) + ' · ' + h.tahun + '</span></div>';
+                let isi = chips + '<div class="mut" style="font-size:12px">' + (h.sekolah.ada ? 'Sekolah sudah ada di master' + (h.sekolah.kecamatan ? ' · ' + stEsc(h.sekolah.kecamatan) : '') : 'Sekolah baru di master') + (h.sekolah.pj ? ' · PJ absen: ' + stEsc(h.sekolah.pj) : ' · PJ absen: Belum Ada') + '</div>';
+                const opsi = (sel) => '<option value="">- pilih kecamatan -</option>' + h.opsiKecamatan.map(k => '<option value="' + stEsc(k) + '"' + (k === sel ? ' selected' : '') + '>' + stEsc(k) + '</option>').join('');
+                if (h.sekolah.perluKecamatan) isi += '<div class="imp-pilih"><b>Kecamatan lokasi sekolah:</b><select data-imp="kec" data-i="' + i + '">' + opsi(b.pilihan.kecSekolah) + '</select></div>';
+                h.pendampingBaru.forEach(pn => { isi += '<div class="imp-pilih"><b>Pendamping baru ' + stEsc(pn.nama) + ', lokasi dampingan:</b><select data-imp="pend" data-i="' + i + '" data-k="' + stEsc(pn.kunci) + '">' + opsi(b.pilihan.pend[pn.kunci]) + '</select></div>'; });
+                isi += h.kesalahan.map(t => '<div class="err">' + stEsc(t) + '</div>').join('') + h.peringatan.map(t => '<div class="mut" style="font-size:12px;color:#b45309">&bull; ' + stEsc(t) + '</div>').join('');
+                isi += '<div class="imp-scroll"><table class="imp-tabel"><tr><th>No</th><th>Nama siswa</th><th>Kelas</th><th>Pendamping</th><th>Status</th></tr>' + h.contoh.map(c => '<tr><td>' + c.no + '</td><td>' + stEsc(c.nama) + '</td><td>' + stEsc(c.kelas) + '</td><td>' + stEsc(c.pendamping) + '</td><td>' + stEsc(impStatusTeks[c.status] || c.status) + (c.ket ? ' <span class="mut">(' + stEsc(c.ket) + ')</span>' : '') + '</td></tr>').join('') + '</table></div>' + (h.jumlah > h.contoh.length ? '<div class="mut" style="font-size:11.5px;margin-top:4px">Menampilkan contoh baris; total ' + h.jumlah + ' siswa di file.</div>' : '');
+                return '<div class="imp-b">' + judul + isi + (h.siapSimpan ? '<div class="mt-2"><span class="badge g"><i class="fa-solid fa-check"></i> Siap disimpan</span></div>' : '<div class="mt-2"><span class="badge y">Belum siap disimpan</span></div>') + '</div>';
+            }).join('');
+            stEl('impSimpan').disabled = !siap.length;
+            stEl('impSimpan').innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Simpan ke Data Master' + (siap.length ? ' (' + siap.length + ' file)' : '');
+        }
+        async function impSimpan() {
+            if (IMP.sibuk) return;
+            const siap = IMP.berkas.filter(b => b.hasil && b.hasil.siapSimpan && !b.disimpan);
+            if (!siap.length) return;
+            const total = siap.reduce((a, b) => a + b.hasil.baru, 0);
+            if (!confirm('Simpan ' + total + ' siswa dari ' + siap.length + ' file ke Data Master (' + siap[0].hasil.periode + ' ' + siap[0].hasil.tahun + ')? Data lama tidak diubah. Anda masih bisa membatalkan impor terakhir sesudahnya.')) return;
+            IMP.sibuk = true; const bt = stEl('impSimpan'); bt.disabled = true; bt.textContent = 'Menyimpan...'; impPesan('');
+            try {
+                for (const b of siap) {
+                    try {
+                        const r = await stApi(impReq(b, 'masterImporSimpan'));
+                        if (r && r.error === 'sesi') { gerbangKeluar('Sesi berakhir. Masukkan kode lagi.'); return; }
+                        if (r && r.ok) b.disimpan = r.pesan; else { b.hasil.siapSimpan = false; b.galatCek = (r && r.pesan) || 'Gagal menyimpan.'; b.hasil.kesalahan = (b.hasil.kesalahan || []).concat([b.galatCek]); }
+                    } catch (e) { b.hasil.kesalahan = (b.hasil.kesalahan || []).concat(['Koneksi terputus saat menyimpan: ' + e.message + '. Periksa Data Master sebelum mencoba lagi.']); b.hasil.siapSimpan = false; }
+                }
+            } finally { IMP.sibuk = false; }
+            impGambar(); impInfoMuat();
+        }
+        async function impInfoMuat() {
+            const el = stEl('impInfo'); if (!el || !TIM.token || !(TIM.admin || TIM.kelola)) return;
+            try {
+                const r = await stApi({ aksi: 'masterImporInfo', token: TIM.token });
+                if (!r || !r.ok || !r.ada) { el.innerHTML = ''; return; }
+                el.innerHTML = '<div class="mut" style="font-size:12px">Impor terakhir: <b>' + stEsc(r.sekolah) + '</b> · ' + r.jumlah + ' siswa · ' + stEsc(r.periode) + ' ' + stEsc(r.tahun) + ' · oleh ' + stEsc(r.oleh) + ' · ' + stEsc(r.waktu) + '</div>' +
+                    (r.bisaBatal ? '<button type="button" class="sbtn sm red" id="impBatal" style="margin-top:6px"><i class="fa-solid fa-rotate-left"></i> Batalkan impor terakhir</button>' : '<div class="mut" style="font-size:11.5px;margin-top:4px">Sudah ada data lain di bawahnya, jadi impor ini tidak bisa dibatalkan otomatis.</div>');
+                const bb = stEl('impBatal'); if (bb) bb.addEventListener('click', impBatal);
+            } catch (e) { /* info tidak wajib */ }
+        }
+        async function impBatal() {
+            if (!confirm('Batalkan impor terakhir? Baris yang baru ditambahkan akan dihapus dari Data Master.')) return;
+            const bb = stEl('impBatal'); if (bb) bb.disabled = true;
+            try {
+                const r = await stApi({ aksi: 'masterImporBatal', token: TIM.token });
+                impPesan(stEsc((r && r.pesan) || 'Selesai.'), r && r.ok ? 'ok' : 'err');
+            } catch (e) { impPesan(stEsc(e.message), 'err'); }
+            impInfoMuat();
+        }
+        function impPasang() {
+            if (!stEl('impKartu')) return;
+            stEl('impTahun').value = new Date().getFullYear();
+            const bulan = new Date().getMonth(); stEl('impTahap').value = String(Math.floor(bulan / 3) + 1);
+            stEl('impPeriksa').addEventListener('click', impPeriksa);
+            stEl('impSimpan').addEventListener('click', impSimpan);
+            stEl('impHasil').addEventListener('change', async e => {
+                const t = e.target.closest('select[data-imp]'); if (!t) return;
+                const b = IMP.berkas[Number(t.dataset.i)]; if (!b) return;
+                if (t.dataset.imp === 'kec') b.pilihan.kecSekolah = t.value; else b.pilihan.pend[t.dataset.k] = t.value;
+                await impCekSatu(b); impGambar();
+            });
         }
         async function stMuat() {
             if (!TIM.token) return;
@@ -1592,6 +1743,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         function admPasang() {
             stEl('admMuat').addEventListener('click', admMuat);
             stEl('admSemuaTim').addEventListener('click', () => admSemua('tim'));
+            impPasang();
             stEl('admRiwayatTombol').addEventListener('click', () => { const el = stEl('admRiwayat'); el.classList.toggle('hidden'); stEl('admRiwayatTombol').innerHTML = el.classList.contains('hidden') ? '<i class="fa-solid fa-clock-rotate-left"></i> Lihat riwayat aktivitas tim' : '<i class="fa-solid fa-eye-slash"></i> Sembunyikan riwayat tim'; admGambarRiwayat(); });
             stEl('admSemuaSek').addEventListener('click', () => admSemua('sekolah'));
             stEl('admResetSek').addEventListener('click', admResetSemua);
