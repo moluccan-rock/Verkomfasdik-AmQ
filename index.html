@@ -1147,7 +1147,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         const GVIZ_CSV_URL = `${SHEET_BASE}/gviz/tq?tqx=out:csv&headers=1&gid=${GID}`;
         const EXPORT_CSV_URL = `${SHEET_BASE}/export?format=csv&gid=${GID}`;
         const GVIZ_JSON_BASE = `${SHEET_BASE}/gviz/tq?headers=1&gid=${GID}&tqx=out:json;responseHandler:`;
-        const APP_BUILD = 46;                           // naik 1 setiap file baru diunggah ke GitHub
+        const APP_BUILD = 47;                           // naik 1 setiap file baru diunggah ke GitHub
         const APP_VERSION = 'v.' + String(APP_BUILD).padStart(2, '0');
         const FETCH_TIMEOUT_MS = 10000;                 // batas tunggu per jalur (internet lambat)
         const CACHE_KEY = 'esim_verkom_cache_v2';       // salinan data terakhir yang berhasil dimuat
@@ -1671,9 +1671,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         function admModalBuka(judul, pesan, aksi) {
             ADM.aksi = aksi; ADM.setelah = null;
             stEl('admMJudul').textContent = judul; stEl('admMPesan').textContent = pesan; stEl('admMKode').value = ''; stEl('admMKonf').value = ''; stEl('admMKonfBox').style.display = ADM.butuhKonf ? '' : 'none'; ADM.butuhKonf = false;
+            const tk = !!ADM.tanpaKode; ADM.tanpaKode = false; ADM.modeTanpaKode = tk; stEl('admMKode').style.display = tk ? 'none' : ''; document.querySelector('label[for="admMKode"]').style.display = tk ? 'none' : '';
             stEl('admMForm').style.display = ''; stEl('admMHasil').innerHTML = ''; stEl('admMErr').classList.remove('on');
             stEl('admMOk').style.display = ''; stEl('admMOk').disabled = false; stEl('admMOk').textContent = 'Lanjut'; stEl('admMBatal').textContent = 'Batal';
-            stEl('admModal').classList.add('on'); setTimeout(() => stEl('admMKode').focus(), 80);
+            stEl('admModal').classList.add('on'); setTimeout(() => { if (!ADM.modeTanpaKode) stEl('admMKode').focus(); }, 80);
         }
         // Jendela hasil langsung (tanpa kode admin): dipakai untuk melihat PIN sekolah
         async function admModalLangsung(judul, pesan, ambil) {
@@ -1689,7 +1690,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         }
         function admModalTutup() { stEl('admModal').classList.remove('on'); const f = ADM.setelah; ADM.setelah = null; ADM.aksi = null; if (f) f(); }
         async function admModalOk() {
-            const kode = stEl('admMKode').value.trim(); if (!kode) { stEl('admMErr').textContent = 'Ketik kode admin Anda.'; stEl('admMErr').classList.add('on'); return; }
+            const kode = stEl('admMKode').value.trim(); if (!kode && !ADM.modeTanpaKode) { stEl('admMErr').textContent = 'Ketik kode admin Anda.'; stEl('admMErr').classList.add('on'); return; }
             const b = stEl('admMOk'); b.disabled = true; b.textContent = 'Memeriksa...'; stEl('admMErr').classList.remove('on');
             try {
                 const hasil = await ADM.aksi(kode, stEl('admMKonf').value.trim());   // { html, setelah } atau { galat }
@@ -1725,23 +1726,23 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     return r.ok ? { html: admKotak(r.kode), pesan: nama } : { galat: r.pesan || 'Gagal.' };
                 });
             } else if (a === 'lihat') {
-                admModalBuka((jenis === 'tim' ? 'Kode tim: ' : 'PIN sekolah: ') + nama, 'Ketik kode admin untuk menampilkan.', async kodeAdmin => {
-                    const r = await admApi({ aksi: 'adminLihat', jenis, id, kodeAdmin });
+                admModalLangsung((jenis === 'tim' ? 'Kode tim: ' : 'PIN sekolah: ') + nama, '', async () => {
+                    const r = await admApi({ aksi: 'adminLihat', jenis, id });
                     return r.ok ? { html: admKotak(r.kode), pesan: nama } : { galat: r.pesan || 'Gagal.' };
                 });
             } else if (a === 'buat') {
                 const admin = el.dataset.admin === '1';
-                admModalBuka((jenis === 'tim' ? 'Kode tim baru: ' : 'PIN sekolah baru: ') + nama, (jenis === 'tim' ? 'Kode lama langsung tidak berlaku dan pemakainya perlu masuk lagi. ' : 'PIN lama langsung tidak berlaku; sekolah perlu diberi PIN baru. ') + (admin ? 'Ini kode admin Anda sendiri: Anda akan keluar dan perlu masuk dengan kode baru. ' : '') + 'Ketik kode admin untuk melanjutkan.', async kodeAdmin => {
-                    const r = await admApi({ aksi: 'adminBuat', jenis, id, kodeAdmin });
+                ADM.tanpaKode = true;
+                admModalBuka((jenis === 'tim' ? 'Kode tim baru: ' : 'PIN sekolah baru: ') + nama, (jenis === 'tim' ? 'Kode lama langsung tidak berlaku dan pemakainya perlu masuk lagi. ' : 'PIN lama langsung tidak berlaku; sekolah perlu diberi PIN baru. ') + (admin ? 'Ini kode admin Anda sendiri: Anda akan keluar dan perlu masuk dengan kode baru. ' : '') + 'Tekan Lanjut untuk membuat.', async () => {
+                    const r = await admApi({ aksi: 'adminBuat', jenis, id });
                     if (!r.ok) return { galat: r.pesan || 'Gagal.' };
                     return { html: admKotak(r.kode) + '<p class="note">Catat atau salin sekarang dan bagikan ke pemakainya. Kode ini juga bisa dilihat lagi lewat tombol Lihat.</p>', pesan: 'Kode baru untuk ' + nama, setelah: () => { if (r.keluar) gerbangKeluar(''); else admMuat(); } };
                 });
             }
         }
         function admSemua(jenis) {
-            const buka = (jenis === 'tim' ? admModalBuka : (j, p, f) => admModalLangsung(j, '', () => f()));
-            buka(jenis === 'tim' ? 'Semua kode tim' : 'Semua PIN sekolah', 'Ketik kode admin untuk menampilkan daftar lengkap.', async kodeAdmin => {
-                const r = await admApi({ aksi: 'adminLihatSemua', jenis, kodeAdmin });
+            admModalLangsung(jenis === 'tim' ? 'Semua kode tim' : 'Semua PIN sekolah', '', async () => {
+                const r = await admApi({ aksi: 'adminLihatSemua', jenis });
                 if (!r.ok) return { galat: r.pesan || 'Gagal.' };
                 const tbl = r.daftar.map(x => `<tr><td>${stEsc(x.id)}</td><td>${stEsc(x.nama)}${x.kecamatan ? '<br><small>' + stEsc(x.kecamatan) + '</small>' : ''}${x.aktif ? '' : ' <b>(nonaktif)</b>'}</td><td><b>${x.kode ? stEsc(x.kode) : '(lama)'}</b></td></tr>`).join('');
                 ADM.salinSemua = r.daftar.filter(x => x.kode).map(x => x.nama + ' (' + x.id + '): ' + x.kode).join('\n');
