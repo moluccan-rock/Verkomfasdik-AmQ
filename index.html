@@ -1146,7 +1146,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         const GVIZ_CSV_URL = `${SHEET_BASE}/gviz/tq?tqx=out:csv&headers=1&gid=${GID}`;
         const EXPORT_CSV_URL = `${SHEET_BASE}/export?format=csv&gid=${GID}`;
         const GVIZ_JSON_BASE = `${SHEET_BASE}/gviz/tq?headers=1&gid=${GID}&tqx=out:json;responseHandler:`;
-        const APP_BUILD = 48;                           // naik 1 setiap file baru diunggah ke GitHub
+        const APP_BUILD = 49;                           // naik 1 setiap file baru diunggah ke GitHub
         const APP_VERSION = 'v.' + String(APP_BUILD).padStart(2, '0');
         const FETCH_TIMEOUT_MS = 10000;                 // batas tunggu per jalur (internet lambat)
         const CACHE_KEY = 'esim_verkom_cache_v2';       // salinan data terakhir yang berhasil dimuat
@@ -1482,8 +1482,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             if (ix('NAMA SISWA') < 0) return { galat: 'Judul kolom "NAMA SISWA" tidak ditemukan di file ini.' };
             let npsn = '', sekolah = '';
             rows.slice(0, hi).forEach(r => {
-                const label = impBersih(r[0]).toUpperCase().replace(/[:\s]+$/, ''), val = impBersih(r[1]).replace(/^[:\s]+/, '');
-                if (label === 'NPSN') npsn = val.replace(/\D/g, ''); else if (label === 'NAMA SEKOLAH') sekolah = val;
+                let label = impBersih(r[0]).toUpperCase().replace(/[:\s]+$/, ''), val = impBersih(r[1]).replace(/^[:\s]+/, '');
+                if (!val && label.indexOf(':') > 0) { const c = impBersih(r[0]); const p = c.indexOf(':'); label = c.slice(0, p).trim().toUpperCase(); val = c.slice(p + 1).trim(); }   // "NPSN :60105588" dalam satu sel
+                if (label === 'NPSN') npsn = val.replace(/\D/g, ''); else if (label === 'NAMA SEKOLAH' || label === 'NAMA SEK' || label === 'SEKOLAH') sekolah = val;
             });
             const bulan = H.filter(h => IMP_BULAN.includes(h)), baris = [];
             const nilai = (r, n) => { const k = ix(n); return k >= 0 ? impBersih(r[k]) : ''; };
@@ -1496,6 +1497,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             if (!npsn && !sekolah) return { galat: 'NPSN dan Nama Sekolah tidak terbaca dari bagian atas file.' };
             return { npsn, sekolah, bulan, baris };
         }
+        function npsnSah(v) { const d = String(v == null ? '' : v).replace(/\D/g, ''); if (!/^\d{8}$/.test(d) || /^(\d)\1{7}$/.test(d) || ['12345678', '87654321', '01234567', '76543210', '98765432', '23456789', '12341234', '10000000'].includes(d)) return ''; return d; }
         function impReq(b, aksi) { return { aksi, token: TIM.token, tahap: Number(stEl('impTahap').value), tahun: Number(stEl('impTahun').value), npsn: b.parsed.npsn, namaSekolah: b.parsed.sekolah, bulan: b.parsed.bulan, baris: b.parsed.baris, pilihan: b.pilihan }; }
         async function impCekSatu(b) {
             b.hasil = null; b.galatCek = '';
@@ -1531,7 +1533,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 if (b.disimpan) return '<div class="imp-b">' + judul + '<div class="note" style="margin-top:8px"><i class="fa-solid fa-circle-check"></i> ' + stEsc(b.disimpan) + '</div></div>';
                 if (!h) return '<div class="imp-b">' + judul + '<div class="err">' + stEsc(b.galatCek || 'Belum diperiksa.') + '</div></div>';
                 const chips = '<div class="imp-chips"><span class="badge g">' + h.baru + ' baru</span>' + (h.sudahAda ? '<span class="badge y">' + h.sudahAda + ' sudah ada</span>' : '') + (h.gandaFile ? '<span class="badge y">' + h.gandaFile + ' ganda di file</span>' : '') + (h.galat ? '<span class="badge r">' + h.galat + ' bermasalah</span>' : '') + '<span class="badge" style="background:rgba(100,116,139,.18)">' + stEsc(h.periode) + ' · ' + h.tahun + '</span></div>';
-                let isi = chips + '<div class="mut" style="font-size:12px">' + (h.sekolah.ada ? 'Sekolah sudah ada di master' + (h.sekolah.kecamatan ? ' · ' + stEsc(h.sekolah.kecamatan) : '') : 'Sekolah baru di master') + (h.sekolah.pj ? ' · PJ absen: ' + stEsc(h.sekolah.pj) : ' · PJ absen: Belum Ada') + '</div>';
+                let isi = chips + '<div class="mut" style="font-size:12px">' + ('NPSN ' + stEsc(h.sekolah.npsn || '-') + ' (dari file) · ') + (h.sekolah.npsnPerbaiki ? 'NPSN lama tidak sah diperbaiki di ' + h.sekolah.npsnPerbaiki + ' baris · ' : '') + (h.sekolah.ada ? 'Sekolah sudah ada di master' + (h.sekolah.kecamatan ? ' · ' + stEsc(h.sekolah.kecamatan) : '') : 'Sekolah baru di master') + (h.sekolah.pj ? ' · PJ absen: ' + stEsc(h.sekolah.pj) : ' · PJ absen: Belum Ada') + '</div>';
                 const opsi = (sel) => '<option value="">- pilih kecamatan -</option>' + h.opsiKecamatan.map(k => '<option value="' + stEsc(k) + '"' + (k === sel ? ' selected' : '') + '>' + stEsc(k) + '</option>').join('');
                 if (!h.sekolah.ada) isi += '<div class="imp-pilih"><b>Kecamatan lokasi sekolah:</b><select data-imp="kec" data-i="' + i + '">' + opsi(b.pilihan.kecSekolah) + '</select></div>';
                 if (h.sekolah.pjBisaIsi) isi += '<div class="imp-pilih"><b>Penanggung jawab absen sekolah <span class="mut" style="font-weight:500">(boleh dikosongkan)</span>:</b><input type="text" maxlength="80" data-imp="pj" data-i="' + i + '" placeholder="Nama, atau kosongkan = Belum Ada" value="' + stEsc(b.pilihan.pj || '') + '"></div>';
@@ -2318,7 +2320,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                     namaSiswa: normText(pick(clean, ['NAMA SISWA'])) || 'SISWA TANPA NAMA',
                     tingkatPendidikan: pick(clean, ['TINGKAT PENDIDIKAN']) || '-',
                     pendamping: normText(pick(clean, ['NAMA PENDAMPING'])) || 'PENDAMPING PKH',
-                    npsn: (() => { const k = Object.keys(clean).find(x => x === 'NPSN') || Object.keys(clean).find(x => x.indexOf('NPSN') >= 0); const v = k ? String(clean[k]).trim().replace(/\.0+$/, '') : ''; return /^[0-9A-Za-z]{4,20}$/.test(v) ? v : ''; })(),
+                    npsn: (() => { const k = Object.keys(clean).find(x => x === 'NPSN') || Object.keys(clean).find(x => x.indexOf('NPSN') >= 0); const v = k ? String(clean[k]).trim().replace(/\.0+$/, '') : ''; return npsnSah(v); })(),
                     adaPjKolom: Object.keys(clean).some(x => /PENANG+UNG *JAWAB|JAWAB ABSEN/.test(x)),
                     pj: (() => { const k = keys.find(x => /PENANG+UNG *JAWAB|JAWAB ABSEN/.test(x)); const v = k ? normText(clean[k]) : ''; return v && v !== '-' ? v : ''; })(),
                     kecamatan,
