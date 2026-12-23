@@ -1146,7 +1146,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         const GVIZ_CSV_URL = `${SHEET_BASE}/gviz/tq?tqx=out:csv&headers=1&gid=${GID}`;
         const EXPORT_CSV_URL = `${SHEET_BASE}/export?format=csv&gid=${GID}`;
         const GVIZ_JSON_BASE = `${SHEET_BASE}/gviz/tq?headers=1&gid=${GID}&tqx=out:json;responseHandler:`;
-        const APP_BUILD = 51;                           // naik 1 setiap file baru diunggah ke GitHub
+        const APP_BUILD = 52;                           // naik 1 setiap file baru diunggah ke GitHub
         const APP_VERSION = 'v.' + String(APP_BUILD).padStart(2, '0');
         const FETCH_TIMEOUT_MS = 10000;                 // batas tunggu per jalur (internet lambat)
         const CACHE_KEY = 'esim_verkom_cache_v2';       // salinan data terakhir yang berhasil dimuat
@@ -1558,7 +1558,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             const siap = IMP.berkas.filter(b => b.hasil && b.hasil.siapSimpan && !b.disimpan);
             if (!siap.length) return;
             const total = siap.reduce((a, b) => a + b.hasil.baru, 0);
-            if (!confirm('Simpan ' + total + ' siswa dari ' + siap.length + ' file ke Data Master (' + siap[0].hasil.periode + ' ' + siap[0].hasil.tahun + ')? Data lama tidak diubah. Anda masih bisa membatalkan impor terakhir sesudahnya.')) return;
+            if (total === 0) { if (!confirm('Tidak ada siswa baru. Hanya memperbaiki NPSN sekolah di data master sesuai file CSV. Lanjutkan?')) return; } else if (!confirm('Simpan ' + total + ' siswa dari ' + siap.length + ' file ke Data Master (' + siap[0].hasil.periode + ' ' + siap[0].hasil.tahun + ')? Data lama tidak diubah. Anda masih bisa membatalkan impor terakhir sesudahnya.')) return;
             IMP.sibuk = true; const bt = stEl('impSimpan'); bt.disabled = true; bt.textContent = 'Menyimpan...'; impPesan('');
             try {
                 for (const b of siap) {
