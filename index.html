@@ -919,6 +919,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             <div class="glass-card rounded-3xl p-4 sm:p-5 shadow-xl">
                 <h3 class="text-sm font-bold text-indigo-700 dark:text-indigo-200 uppercase tracking-wide mb-1"><i class="fa-solid fa-school-circle-check mr-2"></i> Status Pengisian Absen Sekolah</h3>
                 <p class="mut text-xs mb-3">Menampilkan sekolah yang sudah mengisi absen dan mengunggah bukti bertanda tangan pada bulan yang dipilih.</p>
+                <p id="stCatatPeriode" class="text-xs font-bold mb-2" style="color:#4f46e5"></p>
                 <div id="stIsi">
                     <div class="flex flex-wrap gap-2 items-end">
                         <div><label class="text-xs font-bold block" for="stBulan">Bulan</label><select id="stBulan"></select></div>
@@ -1146,7 +1147,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         const GVIZ_CSV_URL = `${SHEET_BASE}/gviz/tq?tqx=out:csv&headers=1&gid=${GID}`;
         const EXPORT_CSV_URL = `${SHEET_BASE}/export?format=csv&gid=${GID}`;
         const GVIZ_JSON_BASE = `${SHEET_BASE}/gviz/tq?headers=1&gid=${GID}&tqx=out:json;responseHandler:`;
-        const APP_BUILD = 52;                           // naik 1 setiap file baru diunggah ke GitHub
+        const APP_BUILD = 53;                           // naik 1 setiap file baru diunggah ke GitHub
         const APP_VERSION = 'v.' + String(APP_BUILD).padStart(2, '0');
         const FETCH_TIMEOUT_MS = 10000;                 // batas tunggu per jalur (internet lambat)
         const CACHE_KEY = 'esim_verkom_cache_v2';       // salinan data terakhir yang berhasil dimuat
@@ -1243,11 +1244,13 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 populatePeriodeFilter();
                 updateCascadingFilters();
                 updateDashboard();
+                stSelaras(true);
             });
             elFilterPeriode.addEventListener('change', () => {
                 hasUserSelectedPeriode = true;
                 updateCascadingFilters();
                 updateDashboard();
+                stSelaras(true);
             });
             elFilterKecamatan.addEventListener('change', () => { updateCascadingFilters(); updateDashboard(); });
             elFilterSekolah.addEventListener('change', () => { updateCascadingFilters(); updateDashboard(); });
@@ -1438,15 +1441,34 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         }
 
         // =================== STATUS SEKOLAH ===================
+        // Tahun & triwulan (tahap) Status Sekolah mengikuti sidebar kiri; bulan hanya 3 bulan dalam tahap itu
+        function stSelaras(muat) {
+            const bl = stEl('stBulan'), th = stEl('stTahun'); if (!bl || !th) return;
+            const now = new Date(), yNow = now.getFullYear(), mNow = now.getMonth() + 1;
+            let y = Number(elFilterTahun.value); if (!(y >= 2024)) y = yNow;
+            const mt = /(IV|III|II|I)\s*$/.exec(String(elFilterPeriode.value || '').toUpperCase());
+            const tahap = mt ? ['I', 'II', 'III', 'IV'].indexOf(mt[1]) + 1 : (y === yNow ? Math.ceil(mNow / 3) : 4);
+            const awal = (tahap - 1) * 3 + 1, lalu = bl.value;
+            th.innerHTML = `<option value="${y}">${y}</option>`; th.value = String(y);
+            let h = '', pilih = 0;
+            for (let m = awal; m < awal + 3; m++) {
+                const depan = (y > yNow) || (y === yNow && m > mNow);
+                h += `<option value="${m}"${depan ? ' disabled' : ''}>${stNamaBulan[m - 1]}</option>`;
+                if (!depan) pilih = m;
+            }
+            bl.innerHTML = h;
+            bl.value = String(lalu && Number(lalu) >= awal && Number(lalu) < awal + 3 && !bl.options[Number(lalu) - awal].disabled ? lalu : (pilih || awal));
+            ST.tahap = tahap;
+            const cap = stEl('stCatatPeriode'); if (cap) cap.textContent = 'Mengikuti sidebar: Tahun ' + y + ' · Tahap ' + ['I', 'II', 'III', 'IV'][tahap - 1] + ' (Triwulan ' + ['I', 'II', 'III', 'IV'][tahap - 1] + ')';
+            if (muat && ST.siap) stMuat();
+        }
         function statusInit() {
-            if (ST.siap) return;
+            if (ST.siap) { stSelaras(false); stMuat(); return; }
             ST.siap = true;
             const now = new Date(), bl = stEl('stBulan'), th = stEl('stTahun');
-            bl.innerHTML = stNamaBulan.map((n, i) => `<option value="${i + 1}">${n}</option>`).join('');
-            const y = now.getFullYear(); th.innerHTML = [y - 1, y].map(v => `<option value="${v}">${v}</option>`).join('');
-            bl.value = String(now.getMonth() + 1); th.value = String(y);
+            stSelaras(false);
             stEl('stMuat').addEventListener('click', stMuat);
-            stEl('stBulan').addEventListener('change', stMuat); stEl('stTahun').addEventListener('change', stMuat);
+            stEl('stBulan').addEventListener('change', stMuat);
             stEl('stCsv').addEventListener('click', stUnduh);
             ['stKec', 'stPj', 'stFilter'].forEach(id => stEl(id).addEventListener('change', stGambar));
             stEl('stCari').addEventListener('input', stGambar);
@@ -1607,7 +1629,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             if (!TIM.token) return;
             const b = stEl('stMuat'); b.disabled = true; stPesan(''); const lama = b.innerHTML; b.textContent = 'Memuat...';
             try {
-                const r = await stApi({ aksi: 'rekapTim', token: TIM.token, tahun: Number(stEl('stTahun').value), bulan: Number(stEl('stBulan').value) });
+                const r = await stApi({ aksi: 'rekapTim', token: TIM.token, tahun: Number(stEl('stTahun').value), bulan: Number(stEl('stBulan').value), triwulan: 'TRIWULAN ' + ['I', 'II', 'III', 'IV'][(ST.tahap || 1) - 1] });
                 if (!r.ok) { if (r.error === 'sesi') gerbangKeluar('Sesi berakhir. Masukkan kode tim lagi.'); else stPesan(r.pesan || 'Gagal memuat data.'); return; }
                 ST.data = r; const kec = [...new Set(r.sekolah.map(x => x.kecamatan))].sort(), cur = stEl('stKec').value;
                 stEl('stKec').innerHTML = '<option value="*">Semua kecamatan</option>' + kec.map(k => `<option value="${stEsc(k)}">${stEsc(k)}</option>`).join('');
